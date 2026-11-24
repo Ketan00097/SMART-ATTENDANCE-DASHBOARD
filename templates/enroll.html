@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<div class="grid"><div class="card"><video id="v" autoplay playsinline></video></div>
+<div class="card"><h3>Enroll student</h3>
+<form class="row" id="f" style="display:grid"><input id="roll" placeholder="Roll number" required>
+<input id="name" placeholder="Full name" required><input id="dept" placeholder="Department"><input id="email" type="email" placeholder="Email (for alerts)">
+<label><input type="checkbox" id="consent"> Student consents to storing their face data</label>
+<button>Capture 5 photos and enroll</button></form><p id="msg"></p>
+<p class="mute">Ask the student to turn their head slightly between photos.</p></div></div>
+<script>
+navigator.mediaDevices.getUserMedia({video:true}).then(s=>v.srcObject=s);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+f.onsubmit=async e=>{e.preventDefault();const frames=[],c=document.createElement('canvas');
+ for(let i=0;i<5;i++){c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);frames.push(c.toDataURL('image/jpeg',.8));await wait(700)}
+ const r=await fetch('/enroll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roll_no:roll.value,name:document.getElementById('name').value,department:dept.value,email:email.value,consent:consent.checked,frames})});
+ const d=await r.json();msg.textContent=d.msg;msg.className=d.ok?'present':'bad'};
+</script>{% endblock %}

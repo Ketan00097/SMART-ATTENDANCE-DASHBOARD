@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block body %}
+<div class="grid">
+<div class="card"><div class="mute">Average attendance</div><div class="kpi" id="avg">-</div></div>
+<div class="card"><div class="mute">Students below 75%</div><div class="kpi bad" id="risk">-</div></div>
+<div class="card"><div class="mute">Start a class session</div>
+<form class="row" method="post" action="/session/start"><input name="subject" placeholder="Subject" required><button>Start</button></form></div>
+</div>
+<div class="grid" style="margin-top:1rem">
+<div class="card"><h3>Daily attendance</h3><canvas id="daily"></canvas></div>
+<div class="card"><h3>Student-wise percentage</h3><canvas id="perStudent"></canvas></div></div>
+<div class="card" style="margin-top:1rem"><h3>Students at risk</h3>
+<table><thead><tr><th>Roll no</th><th>Name</th><th>Attendance</th></tr></thead><tbody id="riskRows"></tbody></table></div>
+<div class="card" style="margin-top:1rem"><h3>Recent sessions</h3>
+{% for s in sessions %}<div><a href="/take/{{ s.id }}">{{ s.subject }}</a> <span class="mute">{{ s.start_time }}</span></div>
+{% else %}<p class="mute">No sessions yet. Start one above.</p>{% endfor %}</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+fetch('/api/stats').then(r=>r.json()).then(d=>{
+ avg.textContent=d.avg.toFixed(1)+'%';risk.textContent=d.at_risk;
+ new Chart(daily,{type:'line',data:{labels:d.daily.map(x=>x.d),datasets:[{label:'Present',data:d.daily.map(x=>x.n),borderColor:'#1f5eff'}]}});
+ new Chart(perStudent,{type:'bar',data:{labels:d.students.map(s=>s.name),datasets:[{label:'%',data:d.students.map(s=>s.percentage),backgroundColor:d.students.map(s=>s.at_risk?'#c53030':'#12805c')}]},options:{scales:{y:{max:100}}}});
+ riskRows.innerHTML=d.students.filter(s=>s.at_risk).map(s=>`<tr><td>${s.roll_no}</td><td>${s.name}</td><td class="bad">${s.percentage}%</td></tr>`).join('')||'<tr><td colspan=3 class="mute">Everyone is above 75%.</td></tr>';
+});
+</script>{% endblock %}

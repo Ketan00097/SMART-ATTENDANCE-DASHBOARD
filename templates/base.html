@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Attendance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+{% if session.uid %}<nav><b>Smart Attendance</b><a href="/">Dashboard</a><a href="/enroll">Enroll student</a>
+<a href="/export/report.csv">Export report</a><a href="/logout">Log out ({{ session.user }})</a></nav>{% endif %}
+<main>{% block body %}{% endblock %}</main></body></html>

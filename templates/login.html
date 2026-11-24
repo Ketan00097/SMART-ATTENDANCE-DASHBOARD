@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:360px;margin:4rem auto"><h2>Sign in</h2>
+{% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+<form method="post" style="display:grid;gap:.7rem">
+<input name="username" placeholder="Username" required autofocus>
+<input name="password" type="password" placeholder="Password" required>
+<button>Sign in</button></form></div>{% endblock %}

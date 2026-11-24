@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<h2>{{ s.subject }} <span class="mute">started {{ s.start_time }}</span></h2>
+<div class="grid"><div class="card"><video id="v" autoplay playsinline></video>
+<p id="hint" class="mute">Each student looks at the camera and blinks once to confirm they are live.</p></div>
+<div class="card"><h3>Marked so far</h3><table><tbody id="rows"></tbody></table></div></div>
+<script>
+navigator.mediaDevices.getUserMedia({video:true}).then(s=>v.srcObject=s);
+const c=document.createElement('canvas');let busy=false;
+setInterval(async()=>{if(busy||!v.videoWidth)return;busy=true;
+ c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ try{const r=await fetch('/api/recognize/{{ s.id }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({frame:c.toDataURL('image/jpeg',.7)})});
+ const d=await r.json();const w=d.find(x=>x.state==='blink');hint.textContent=w?w.name+': blink once to verify':'Looking for faces...';
+ const l=await (await fetch('/api/session/{{ s.id }}/list')).json();
+ rows.innerHTML=l.map(x=>`<tr><td>${x.roll_no}</td><td>${x.name}</td><td class="${x.status}">${x.status}</td><td class="mute">${x.marked_at}</td></tr>`).join('')}catch(e){}
+ busy=false},900);
+</script>{% endblock %}
