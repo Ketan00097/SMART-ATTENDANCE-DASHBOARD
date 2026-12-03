@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}Request unavailable{% endblock %}{% block body %}<section class="card"><h1>{{ error.name }}<span>.</span></h1><p>{{ error.description }}</p><p><a href="{{ url_for('academic.portal' if session.student_id else 'dashboard') }}">Return to workspace →</a></p></section>{% endblock %}

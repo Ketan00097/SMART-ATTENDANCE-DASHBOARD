@@ -1,24 +1,27 @@
-{% extends "base.html" %}{% block body %}
-<div class="grid">
-<div class="card"><div class="mute">Average attendance</div><div class="kpi" id="avg">-</div></div>
-<div class="card"><div class="mute">Students below 75%</div><div class="kpi bad" id="risk">-</div></div>
-<div class="card"><div class="mute">Start a class session</div>
-<form class="row" method="post" action="/session/start"><input name="subject" placeholder="Subject" required><button>Start</button></form></div>
+{% extends 'base.html' %}{% from '_sessions.html' import session_table %}
+{% block body %}
+<div class="page-head"><div><h1>Attendance overview<span>.</span></h1><p>{{ days[-1][0].strftime('%A, %d %B %Y') }}</p></div><a class="button primary" href="{{ url_for('academic.timetable') }}">View timetable →</a></div>
+<section class="activity" aria-labelledby="activity-title">
+  <div class="activity-copy"><h2 id="activity-title">Weekly activity</h2><p class="range">{{ days[0][0].strftime('%d %b') }} – {{ days[-1][0].strftime('%d %b') }}</p>
+  <strong class="week-number">{{ week_total }}</strong><span>{{ 'class sessions' if metric == 'sessions' else 'student check-ins' }} in the last 7 days</span></div>
+  <div class="chart-pane">
+    <div class="segmented" aria-label="Chart measure">{% for key, label in [('sessions','Sessions'),('checkins','Check-ins')] %}<a href="{{ url_for('dashboard', metric=key) }}" {% if metric == key %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
+    <div class="chart">{% for day, value in days %}<a href="{{ url_for('sessions', day=day.isoformat()) }}" class="column" title="{{ day.strftime('%d %B') }} · {{ value }} {{ metric }}" aria-label="View sessions on {{ day.strftime('%A, %d %B') }}, {{ value }} {{ metric }}"><span class="track"><span class="bar" style="--height:{{ (100 * value / peak)|round|int }}%"><b>{{ value }}</b></span></span><span class="tick">{{ day.strftime('%a') }}</span></a>{% endfor %}</div>
+  </div>
+</section>
+<div class="metrics" aria-label="All-time attendance statistics">
+{% for label, value, caption, target in [
+('Students enrolled', students, 'Student directory', url_for('students')),
+('Sessions held', total, 'Session history', url_for('sessions')),
+('Average attendance', ('%.1f%%'|format(average)) if average is not none else '—', 'Eligible classes only', url_for('students')),
+('Below target', at_risk, 'Under 75% attendance', url_for('students', view='risk'))] %}
+<a class="metric" href="{{ target }}"><div>{{ label }}<span aria-hidden="true">↗</span></div><strong>{{ value }}</strong><small>{{ caption }}</small></a>{% endfor %}
 </div>
-<div class="grid" style="margin-top:1rem">
-<div class="card"><h3>Daily attendance</h3><canvas id="daily"></canvas></div>
-<div class="card"><h3>Student-wise percentage</h3><canvas id="perStudent"></canvas></div></div>
-<div class="card" style="margin-top:1rem"><h3>Students at risk</h3>
-<table><thead><tr><th>Roll no</th><th>Name</th><th>Attendance</th></tr></thead><tbody id="riskRows"></tbody></table></div>
-<div class="card" style="margin-top:1rem"><h3>Recent sessions</h3>
-{% for s in sessions %}<div><a href="/take/{{ s.id }}">{{ s.subject }}</a> <span class="mute">{{ s.start_time }}</span></div>
-{% else %}<p class="mute">No sessions yet. Start one above.</p>{% endfor %}</div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-fetch('/api/stats').then(r=>r.json()).then(d=>{
- avg.textContent=d.avg.toFixed(1)+'%';risk.textContent=d.at_risk;
- new Chart(daily,{type:'line',data:{labels:d.daily.map(x=>x.d),datasets:[{label:'Present',data:d.daily.map(x=>x.n),borderColor:'#1f5eff'}]}});
- new Chart(perStudent,{type:'bar',data:{labels:d.students.map(s=>s.name),datasets:[{label:'%',data:d.students.map(s=>s.percentage),backgroundColor:d.students.map(s=>s.at_risk?'#c53030':'#12805c')}]},options:{scales:{y:{max:100}}}});
- riskRows.innerHTML=d.students.filter(s=>s.at_risk).map(s=>`<tr><td>${s.roll_no}</td><td>${s.name}</td><td class="bad">${s.percentage}%</td></tr>`).join('')||'<tr><td colspan=3 class="mute">Everyone is above 75%.</td></tr>';
-});
-</script>{% endblock %}
+<div class="overview-bottom">
+<section class="card"><div class="card-head"><h2>Recent sessions</h2><a href="{{ url_for('sessions') }}">View all →</a></div>
+{% if sessions %}{{ session_table(sessions) }}{% else %}<p class="empty">Schedule your first class to see it here.</p>{% endif %}</section>
+<section class="card"><div class="card-head"><h2>Needs attention</h2><a href="{{ url_for('students', view='risk') }}">View list →</a></div>
+{% for student in risk %}<div class="risk-row"><div><a class="record-link" href="{{ url_for('student_profile', roll=student.roll_no) }}">{{ student.name }}</a><small>{{ student.roll_no }}</small></div><span class="pill warn">{{ student.percentage }}%</span></div>
+{% else %}<div class="empty"><strong>{{ 'Enroll your first student' if not students else ('Awaiting eligible classes' if average is none else 'No students below target') }}</strong><p>{{ 'Enrolled students appear here when their attendance drops below 75%.' if not students or average is none else 'Students with a measured rate are at or above 75%.' }}</p>{% if not students %}<a href="{{ url_for('enroll') }}">Go to enrollment →</a>{% endif %}</div>{% endfor %}
+</section></div>
+{% endblock %}

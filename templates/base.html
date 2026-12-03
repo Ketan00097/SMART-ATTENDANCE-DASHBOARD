@@ -1,6 +1,55 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Attendance</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
-{% if session.uid %}<nav><b>Smart Attendance</b><a href="/">Dashboard</a><a href="/enroll">Enroll student</a>
-<a href="/export/report.csv">Export report</a><a href="/logout">Log out ({{ session.user }})</a></nav>{% endif %}
-<main>{% block body %}{% endblock %}</main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Overview{% endblock %} · Rollcall</title>
+  <script>
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  let themeChoice = 'system';
+  try { themeChoice = localStorage.getItem('rollcall-theme') || 'system'; } catch {}
+  function applyTheme() {
+    document.documentElement.dataset.theme = themeChoice === 'system'
+      ? (systemTheme.matches ? 'dark' : 'light') : themeChoice;
+  }
+  applyTheme();
+  systemTheme.addEventListener('change', applyTheme);
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ 'workspace' if session.uid else 'signed-out' }}">
+<a class="skip" href="#main">Skip to content</a>
+{% if session.uid %}
+<aside class="rail">
+  <a class="brand" href="{{ url_for('dashboard') }}" aria-label="Rollcall overview"><i class="brandmark" aria-hidden="true"><b></b><b></b><b></b><b></b></i>Rollcall</a>
+  <nav aria-label="Workspace">
+    {% for endpoint, label, icon in [('dashboard','Overview','overview'),('academic.timetable','Timetable','calendar'),('sessions','History','calendar'),('students','Students','people'),('enroll','Enrollment','plus')] %}
+    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or (endpoint == 'sessions' and request.endpoint == 'take') or (endpoint == 'students' and request.endpoint == 'student_profile') %}aria-current="page"{% endif %}><i aria-hidden="true" class="icon {{ icon }}"></i>{{ label }}</a>
+    {% endfor %}
+    {% if session.role=='admin' %}<a href="{{ url_for('academic.admin_portal') }}" {% if request.endpoint in ('academic.admin_portal','quality.station') %}aria-current="page"{% endif %}><i class="icon people" aria-hidden="true"></i>Admin portal</a>{% endif %}
+  </nav>
+  <div class="rail-footer"><a href="{{ url_for('export') }}">Export report <span aria-hidden="true">↓</span></a><a href="{{ url_for('logout') }}">Sign out <span aria-hidden="true">↗</span></a></div>
+</aside>
+{% endif %}
+<div class="shell">
+{% if session.uid %}
+<header class="topline"><span>Smart Attendance <span class="slash">/</span> <strong>{{ self.title() }}</strong></span>
+  <div class="utilities"><label class="theme-control"><span>Theme</span><select id="theme" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <span class="account" title="{{ session.user }}"><i>{{ session.user[:1]|upper }}</i><span>{{ session.user }}</span></span></div>
+</header>
+<script>
+const themeMenu = document.getElementById('theme');
+themeMenu.value = themeChoice;
+themeMenu.addEventListener('change', () => {
+  themeChoice = themeMenu.value;
+  applyTheme();
+  try { localStorage.setItem('rollcall-theme', themeChoice); } catch {}
+});
+</script>
+{% endif %}
+<main id="main">
+{% for message in get_flashed_messages() %}<p class="flash" role="status">{{ message }}</p>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+</div>
+</body></html>

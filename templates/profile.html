@@ -1,0 +1,33 @@
+{% extends 'base.html' %}{% block title %}Student profile{% endblock %}{% block body %}
+<div class="page-head"><div><h1>{{ student.name }}<span>.</span></h1><p>{{ student.roll_no }}{% if student.department %} · {{ student.department }}{% endif %}</p></div><a href="{{ url_for('students') }}">Student directory →</a></div>
+<div class="grid">
+<section class="card"><div class="card-head"><h2>Attendance record</h2></div>
+<strong class="profile-number">{{ ('%.1f%%'|format(100*attended/total)) if total else '—' }}</strong>
+<p>{{ attended }} check-ins across {{ total }} eligible closed classes. Historical registers appear below and do not affect this rate.</p>
+{% if needed %}<p class="empty">Attend the next <strong>{{ needed }}</strong> consecutive {{ 'session' if needed == 1 else 'sessions' }} to reach 75%.</p>{% elif total %}<p class="present">Attendance is at or above the 75% target.</p>{% endif %}
+</section>
+<section class="card planner"><div class="card-head"><h2>What if?</h2></div>
+<label>Plan ahead<select id="horizon"><option value="5">Next 5 sessions</option><option value="10">Next 10 sessions</option><option value="20">Next 20 sessions</option></select></label>
+<label for="future">Sessions attended <output id="future-count" for="future">5 of 5</output></label>
+<input id="future" type="range" min="0" max="5" value="5">
+<div class="projection"><span>Projected attendance</span><strong id="projection" aria-live="polite">{{ '%.1f%%'|format(100*(attended+5)/(total+5)) }}</strong></div>
+</section></div>
+<section class="card history"><div class="card-head"><h2>Register history</h2></div>
+{% if history %}<div class="table-wrap"><table><thead><tr><th>Subject</th><th>Class date</th><th>Recorded</th><th>Status</th></tr></thead><tbody>
+{% for row in history %}<tr><td><a href="{{ url_for('take', sid=row.id) }}" class="record-link">{{ row.subject }}</a></td><td>{{ row.start_time.strftime('%d %b %Y') }}</td><td>{{ row.marked_at.strftime('%d %b, %H:%M') if row.marked_at else '—' }}</td><td><span class="pill {{ 'warn' if row.status == 'late' }}">{{ row.status|capitalize }}</span></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No check-ins recorded.</p>{% endif %}
+<div class="pager">{% if page > 1 %}<a href="{{ url_for('student_profile', roll=student.roll_no, page=page-1) }}">← Previous</a>{% endif %}{% if more %}<a href="{{ url_for('student_profile', roll=student.roll_no, page=page+1) }}">Next →</a>{% endif %}</div></section>
+{% if session.role=='admin' %}<section class="card history"><h2>Student portal access</h2><form method="post" action="{{ url_for('academic.issue_access',student_id=student.id) }}"><input type="hidden" name="token" value="{{ form_token() }}"><button class="secondary" onclick="return confirm('Issue a new password and invalidate any previous student sign-in?')">Issue student password</button></form></section>{% endif %}
+<script>
+const horizon = document.getElementById('horizon');
+const future = document.getElementById('future');
+function project() {
+  future.max = horizon.value;
+  const attended = Number(future.value);
+  document.getElementById('future-count').textContent = attended + ' of ' + horizon.value;
+  const rate = 100 * ({{ attended }} + attended) / ({{ total }} + Number(horizon.value));
+  document.getElementById('projection').textContent = rate.toFixed(1) + '%';
+}
+horizon.addEventListener('change', project);
+future.addEventListener('input', project);
+</script>{% endblock %}

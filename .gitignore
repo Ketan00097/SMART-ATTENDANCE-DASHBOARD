@@ -1,4 +1,85 @@
-.venv/
-.env
+# Byte-compiled / optimized / DLL files
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.env/
+
+# Environment variables, credentials & database configs
+.env
+.env.*
+!.env.example
+*.cnf
+*.pem
+*.key
+*-login.txt
+
+# Testing & Quality
+.pytest_cache/
+.coverage
+.coverage.*
+.cache
+htmlcov/
+.hypothesis/
+
+# Logs, PIDs and local database files
+*.log
+*.pid
+*.sock
+*.sqlite3
+*.db
+mysql-data/
+instance/
+
+# Local CSV exports & temporary scratch files
+*.csv
+tmp/
+temp/
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# OS artifacts
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+_apply_view.py
+_inspect_db.py
+_set_passwords.py
+smart_attendance_dump.schema.sql

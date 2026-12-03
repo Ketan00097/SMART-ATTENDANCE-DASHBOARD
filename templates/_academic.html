@@ -1,0 +1,14 @@
+{% macro csrf() %}<input type="hidden" name="token" value="{{ form_token() }}">{% endmacro %}
+{% macro times(rows) %}{% if rows %}<div class="table-wrap"><table><thead><tr><th>Course</th><th>Class time · IST</th><th>Check-in until</th><th>Register</th></tr></thead><tbody>
+{% for m in rows %}<tr><td><a class="record-link" href="{{ url_for('take',sid=m.id) }}">{{ m.subject }}</a>{% if m.subject_code or m.room or m.faculty_initials %}<small>{{ [m.subject_code,m.room,m.instructor if m.faculty_initials else none]|select|join(' · ') }}</small>{% endif %}</td><td>{{ m.start_time.strftime('%a %d %b %Y') }}<small>{{ m.start_time.strftime('%H:%M') }} – {{ m.ends_at.strftime('%H:%M') }}</small></td><td>{{ m.cutoff.strftime('%H:%M') }}</td><td><span class="pill {{ 'warn' if m.phase=='cancelled' }}" {% if m.phase in ('upcoming','open') %}data-start="{{ m.start_time.isoformat() }}+05:30" data-cutoff="{{ m.cutoff.isoformat() }}+05:30"{% endif %}>{{ m.phase|capitalize }}</span></td></tr>{% endfor %}</tbody></table></div><script>
+const serverEpoch=Date.parse({{ (school_now().isoformat(timespec='milliseconds') ~ '+05:30')|tojson }});
+const clockStart=performance.now();
+function refreshTimetableLabels(){
+  for(const cell of document.querySelectorAll('[data-cutoff]')){
+    const now=serverEpoch+performance.now()-clockStart;
+    cell.textContent=now<Date.parse(cell.dataset.start)?'Upcoming':now<Date.parse(cell.dataset.cutoff)?'Open':'Closed';
+  }
+}
+setInterval(refreshTimetableLabels,1000);
+</script>{% else %}<p class="empty">No classes scheduled in this view.</p>{% endif %}{% endmacro %}
+{% macro status_options() %}{% for v in ['present','late','absent','excused'] %}<option value="{{ v }}">{{ v|capitalize }}</option>{% endfor %}{% endmacro %}

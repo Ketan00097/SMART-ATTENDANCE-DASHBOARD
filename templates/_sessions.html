@@ -1,0 +1,5 @@
+{% macro session_table(rows) %}
+<div class="table-wrap"><table><thead><tr><th>Subject</th><th>Date</th><th>Check-ins</th><th><span class="sr">Open session</span></th></tr></thead><tbody>
+{% for row in rows %}<tr><td><a class="record-link" href="{{ url_for('take', sid=row.id) }}">{{ row.subject }}</a><small>{{ row.phase|capitalize }}</small></td><td>{{ row.start_time.strftime('%d %b %Y') }}<small>{{ row.start_time.strftime('%H:%M') }}</small></td><td class="num">{{ row.checkins }}</td><td><a class="open" href="{{ url_for('take', sid=row.id) }}" aria-label="Open {{ row.subject }}">↗</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% endmacro %}

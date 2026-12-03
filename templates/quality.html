@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% from '_academic.html' import csrf with context %}{% block title %}Recognition quality{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Recognition quality<span>.</span></h1><p>Test one volunteer at a time using the classroom matcher and blink check. Trials do not mark attendance.</p></div></div>
+<div class="grid">{% if face_available %}<section class="card"><h2>Supervised trial</h2><form id="trial" class="form-stack">{{ csrf() }}<label>Expected identity<select name="expected"><option value="">Unknown volunteer (not enrolled)</option>{% for st in students %}<option value="{{ st.id }}">{{ st.name }} · {{ st.roll_no }}</option>{% endfor %}</select></label>
+<label>Camera or device<input name="camera" required maxlength="80" placeholder="e.g. Classroom B laptop"></label><label>Lighting<select name="lighting"><option>Daylight</option><option>Indoor lighting</option><option>Low light</option><option>Backlit</option></select></label>
+<label>Trial threshold<input type="number" name="tolerance" min="0.30" max="0.60" step=".01" required value="{{ '%.2f'|format(current) }}"></label>
+<label class="check"><input type="checkbox" name="consent" value="yes" required> The volunteer consents and I have verified the expected identity.</label><button {% if not students %}disabled{% endif %}>Start 10-second trial</button></form>{% if not students %}<p>Enroll a consenting reference student before testing.</p>{% endif %}</section>
+<section class="card"><h2>Trial camera</h2><div class="viewfinder"><video id="preview" muted playsinline autoplay></video></div><p id="progress" role="status">Face the camera and blink during the trial.</p></section>{% else %}<section class="card"><h2>Face recognition unavailable</h2><p>Install face-recognition and dlib to run camera trials. Manual staff check-in is still available.</p></section>{% endif %}</div>
+<section class="card history"><h2>Measured results</h2><p>Each row groups completed trials by device, lighting, and threshold. Times measure the median delay to a correct verified match.</p>
+{% if groups %}<div class="table-wrap"><table><thead><tr><th>Conditions</th><th>Threshold</th><th>Missed / enrolled</th><th>Wrong identity / enrolled</th><th>False accepts / unknown</th><th>Median check-in</th></tr></thead><tbody>{% for g in groups %}<tr><td>{{ g.camera }}<small>{{ g.light }}</small></td><td>{{ g.tol }}</td><td>{{ g.counts.missed }} / {{ g.known }}</td><td>{{ g.counts.wrong_identity }} / {{ g.known }}</td><td>{{ g.counts.false_accept }} / {{ g.unknown }}</td><td>{{ (g.seconds|string ~ ' s') if g.seconds is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No completed trials yet.</p>{% endif %}</section>
+<section class="card history"><h2>Live match threshold</h2><p>Current threshold {{ current }}. Lower values require a closer match. Compare enrolled and unknown volunteers before applying a tested threshold.</p>{% if face_available %}<form class="filters" method="post">{{ csrf() }}<label>Tested threshold<input type="number" name="tolerance" min=".30" max=".60" step=".01" required value="{{ current }}"></label><button>Apply to classroom cameras</button></form>{% else %}<p>Threshold changes are unavailable until face-recognition and dlib are installed.</p>{% endif %}</section>
+{% if face_available %}
+<script>
+const trial=document.getElementById('trial'), preview=document.getElementById('preview'), progress=document.getElementById('progress');
+trial.onsubmit=async e=>{
+  e.preventDefault();
+  const button=trial.querySelector('button');button.disabled=true;
+  try {
+    preview.srcObject=await navigator.mediaDevices.getUserMedia({video:true});await preview.play();
+    const started=await fetch({{ url_for('quality.begin')|tojson }},{method:'POST',body:new FormData(trial)});
+    if(!started.ok)throw Error('Could not start the trial. Check the trial settings.');
+    const {id}=await started.json();
+    const canvas=document.createElement('canvas');canvas.width=preview.videoWidth;canvas.height=preview.videoHeight;
+    while(true){
+      canvas.getContext('2d').drawImage(preview,0,0);
+      const response=await fetch({{ url_for('quality.begin')|tojson }}+'/'+id+'/frame',{method:'POST',headers:{'Content-Type':'application/json','X-Form-Token':trial.elements.token.value},body:JSON.stringify({frame:canvas.toDataURL('image/jpeg',.8)})});
+      if(!response.ok)throw Error('Trial interrupted. Please retry.');
+      const result=await response.json();
+      if(result.outcome){progress.textContent='Result: '+result.outcome.replaceAll('_',' ')+'. ';const link=document.createElement('a');link.href=location.pathname;link.textContent='Refresh results';progress.append(link);break;}
+      progress.textContent='Look at the camera and blink. '+(result.elapsed_ms/1000).toFixed(1)+' seconds elapsed.';
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+  } catch(error){progress.textContent=error.message;}
+  finally{preview.srcObject?.getTracks().forEach(t=>t.stop());preview.srcObject=null;button.disabled=false;}
+};
+</script>{% endif %}{% endblock %}

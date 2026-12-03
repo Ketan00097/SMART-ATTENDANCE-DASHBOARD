@@ -1,0 +1,103 @@
+<script>
+const video = document.getElementById('v');
+const hint = document.getElementById('hint');
+const rows = document.getElementById('rows');
+const canvas = document.createElement('canvas');
+const context = canvas.getContext('2d');
+const recognizeUrl = {{ url_for('recognize', sid=s.id)|tojson }};
+const listUrl = {{ url_for('session_list', sid=s.id)|tojson }};
+
+function showRecognition(results) {
+  const waiting = results.find(face => face.state === 'blink');
+  const marked = results.find(face => face.state === 'present' || face.state === 'late');
+  if (waiting) hint.textContent = `${waiting.name}, look at the camera, then briefly close your eyes.`;
+  else if (marked) hint.textContent = `${marked.name} recognized. See the attendance record.`;
+  else if (results.length) hint.textContent = 'Match uncertain or outside this roster. Ask staff to verify the student for manual check-in.';
+  else hint.textContent = 'No face detected. Look straight at the camera in good light.';
+}
+
+async function scan() {
+  let delay = 100;
+  const stream = video.srcObject;
+  try {
+    if (!stream || video.readyState < 2) { delay = 400; return; }
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    context.drawImage(video, 0, 0);
+    const response = await fetch(recognizeUrl, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({frame: canvas.toDataURL('image/jpeg', 0.8)})
+    });
+    if (video.srcObject !== stream) return;
+    if (response.status === 409) {
+      stopCamera();
+      location.reload();
+      return;
+    } else {
+      if (!response.ok || response.redirected) throw new Error('Recognition request failed');
+      showRecognition(await response.json());
+    }
+  } catch {
+    if (video.srcObject === stream) hint.textContent = 'Recognition is unavailable. Check your connection or reload the page to sign in again.';
+    delay = 1000;
+  } finally {
+    setTimeout(scan, delay);
+  }
+}
+
+async function refreshAttendance() {
+  try {
+    const response = await fetch(listUrl);
+    if (!response.ok || response.redirected) throw new Error('Attendance request failed');
+    if (response.headers.get('X-Register-Phase') !== 'open') { location.reload(); return; }
+    const attendance = await response.json();
+    document.getElementById('count').textContent = attendance.filter(r => ['present','late'].includes(r.status)).length + ' checked in';
+    document.getElementById('register-info').textContent = attendance.length ? '' : 'Waiting for the first check-in.';
+    const updatedRows = attendance.map(student => {
+      const row = document.createElement('tr');
+      row.insertCell().textContent = student.roll_no;
+      row.insertCell().textContent = student.name;
+      const status = row.insertCell();
+      status.textContent = student.status;
+      status.className = student.status;
+      const time = row.insertCell();
+      time.textContent = student.marked_at || '—';
+      time.className = 'mute';
+      row.insertCell().textContent = student.source || '—';
+      return row;
+    });
+    rows.replaceChildren(...updatedRows);
+  } catch (error) {
+    document.getElementById('register-info').textContent = 'Register refresh failed. Reconnecting…';
+  } finally {
+    setTimeout(refreshAttendance, 1000);
+  }
+}
+
+const cameraToggle = document.getElementById('camera-toggle');
+async function startCamera() {
+  cameraToggle.disabled = true;
+  try {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({video: true});
+    await video.play();
+    hint.textContent = 'Looking for faces…';
+    cameraToggle.textContent = 'Pause camera';
+  } catch {
+    stopCamera();
+    hint.textContent = 'Camera unavailable. Allow camera access, then retry.';
+    cameraToggle.textContent = 'Retry camera';
+  } finally {
+    cameraToggle.disabled = false;
+  }
+}
+function stopCamera() {
+  video.srcObject?.getTracks().forEach(track => track.stop());
+  video.srcObject = null;
+  cameraToggle.textContent = 'Resume camera';
+  hint.textContent = 'Camera paused.';
+}
+cameraToggle?.addEventListener('click', () => video.srcObject ? stopCamera() : startCamera());
+if (video) { startCamera(); scan(); }
+refreshAttendance();
+</script>

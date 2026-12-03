@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from '_sessions.html' import session_table %}
+{% block title %}Sessions{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Class sessions<span>.</span></h1><p>Review class registers or open the timetable to schedule classes.</p></div><a class="button primary" href="{{ url_for('academic.timetable') }}">View timetable →</a></div>
+<section class="card"><div class="card-head"><h2>Session history</h2></div>
+<form class="filters" method="get"><label>Subject<input type="search" name="q" value="{{ term }}" placeholder="Search subjects"></label><label>Date<input type="date" name="day" value="{{ day }}"></label><button class="secondary">Filter</button>{% if day or term %}<a href="{{ url_for('sessions') }}">Clear</a>{% endif %}</form>
+{% if rows %}{{ session_table(rows) }}{% else %}<p class="empty">No sessions match this view.</p>{% endif %}
+<div class="pager">{% if page > 1 %}<a href="{{ url_for('sessions', page=page-1, q=term, day=day) }}">← Previous</a>{% endif %}{% if more %}<a href="{{ url_for('sessions', page=page+1, q=term, day=day) }}">Next →</a>{% endif %}</div>
+</section>{% endblock %}

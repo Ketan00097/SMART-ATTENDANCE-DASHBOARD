@@ -1,0 +1,75 @@
+{
+  "campus": "Delhi Technical Campus, Greater Noida",
+  "term": "Odd Session 2026–27",
+  "section": "CSE Sec CD · B.Tech III Year · Semester V",
+  "credits": 26,
+  "home_room": "LT-D41 [2A41], IVth Floor (Block D)",
+  "effective": "2026-09-07",
+  "through": "2026-12-31",
+  "lunch": ["13:20", "14:00"],
+  "faculty": {
+    "M.G": "Ms. Manisha Grover",
+    "U.P": "Mr. Upendra Pandey",
+    "Y.S": "Dr. Yashu Shanker",
+    "S.K": "Ms. Shilpa Khurana",
+    "E.T": "Dr. kirty Telang",
+    "A.B": "Mr. Akash Bhardwaj",
+    "M.V": "Ms. Manisha Verma",
+    "P.P": "Ms. Preeti Pandey",
+    "A.S": "Ms. Anupam Singh"
+  },
+  "catalog": {
+    "ECO": ["Economics for Engineers", "HS 301", "M.G"],
+    "CD": ["Compiler Design", "CIC 303", "U.P"],
+    "OS": ["Operating Systems", "CIC 305", "Y.S"],
+    "CN": ["Computer Networks", "CIC 307", "S.K"],
+    "SE": ["Software Engineering", "CIC 309", "E.T"],
+    "DAA": ["Design and Analysis of Algorithm", "CIC 311", "A.B"],
+    "CD LAB": ["Compiler Design Lab", "CIC 351", {"G1":"M.V","G2":"M.V","G3":"U.P"}],
+    "OS LAB": ["Operating Systems Lab", "CIC 353", "Y.S"],
+    "CN LAB": ["Computer Networks Lab", "CIC 355", "S.K"],
+    "SE LAB": ["Software Engineering Lab", "CIC 357", "E.T"],
+    "DAA LAB": ["Design and Analysis of Algorithm Lab", "CIC 359", "P.P"],
+    "LIBRARY": ["Library", null, null],
+    "MENTORSHIP": ["Mentorship", null, null],
+    "SUMMER": ["Summer Training", null, "A.S"]
+  },
+  "slot_fields": ["start", "end", "subject", "lab_group", "lab_room"],
+  "week": {
+    "Monday": [
+      ["09:30","11:30","SE LAB","G2","B23"],
+      ["09:30","11:30","DAA LAB","G1","D31"],
+      ["09:30","11:30","CN LAB","G3","B24"],
+      ["11:30","12:25","CD"], ["12:25","13:20","DAA"],
+      ["14:00","14:50","OS"], ["14:50","15:40","CN"], ["15:40","16:30","LIBRARY"]
+    ],
+    "Tuesday": [
+      ["09:30","10:30","CD"], ["10:30","11:30","OS"],
+      ["11:30","12:25","SE"], ["12:25","13:20","CN"],
+      ["14:00","15:40","SE LAB","G1","B23"],
+      ["14:00","15:40","OS LAB","G2","D31"],
+      ["14:00","15:40","DAA LAB","G3","C11"], ["15:40","16:30","LIBRARY"]
+    ],
+    "Wednesday": [
+      ["09:30","10:30","DAA"], ["10:30","11:30","OS"],
+      ["11:30","13:20","CN LAB","G2","B24"],
+      ["11:30","13:20","OS LAB","G1","D31"],
+      ["11:30","13:20","CD LAB","G3","B21"],
+      ["14:00","14:50","SE"], ["14:50","15:40","ECO"], ["15:40","16:30","MENTORSHIP"]
+    ],
+    "Thursday": [
+      ["09:30","10:30","CN"], ["10:30","11:30","OS"],
+      ["11:30","13:20","CD LAB","G1","B22"],
+      ["11:30","13:20","SE LAB","G3","B23"],
+      ["11:30","13:20","DAA LAB","G2","D31"],
+      ["14:00","14:50","DAA"], ["14:50","15:40","CD"], ["15:40","16:30","LIBRARY"]
+    ],
+    "Friday": [
+      ["09:30","10:30","SE"], ["10:30","11:30","CN"],
+      ["11:30","13:20","CD LAB","G2","C11"],
+      ["11:30","13:20","CN LAB","G1","B23"],
+      ["11:30","13:20","OS LAB","G3","D31"],
+      ["14:00","14:50","DAA"], ["14:50","15:40","ECO"], ["15:40","16:30","LIBRARY"]
+    ]
+  }
+}

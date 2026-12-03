@@ -1,0 +1,9 @@
+flask
+mysql-connector-python
+opencv-python
+# The bundled face models import pkg_resources at runtime.
+setuptools>=70,<81
+numpy
+pandas
+python-dotenv
+pytest

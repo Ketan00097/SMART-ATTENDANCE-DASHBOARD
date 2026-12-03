@@ -1,16 +1,50 @@
-{% extends "base.html" %}{% block body %}
-<div class="grid"><div class="card"><video id="v" autoplay playsinline></video></div>
-<div class="card"><h3>Enroll student</h3>
-<form class="row" id="f" style="display:grid"><input id="roll" placeholder="Roll number" required>
-<input id="name" placeholder="Full name" required><input id="dept" placeholder="Department"><input id="email" type="email" placeholder="Email (for alerts)">
-<label><input type="checkbox" id="consent"> Student consents to storing their face data</label>
-<button>Capture 5 photos and enroll</button></form><p id="msg"></p>
-<p class="mute">Ask the student to turn their head slightly between photos.</p></div></div>
+{% extends 'base.html' %}{% block title %}Enrollment{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Enroll a student<span>.</span></h1><p>Choose staff check-in or opt in to face recognition. Assign courses from the timetable after enrollment.</p></div></div>
+<section class="card"><form class="form-stack" id="enrollment"><div class="pair"><label>Roll number<input name="roll_no" maxlength="30" required></label><label>Full name<input name="name" maxlength="100" required></label></div><div class="pair"><label>Department<input name="department" maxlength="50"></label><label>Email<input name="email" type="email" maxlength="120"></label></div>
+<label>Check-in method<select name="mode"><option value="staff">Staff check-in · no face data</option><option value="face" {% if not face_available %}disabled{% endif %}>Face recognition{% if not face_available %} · unavailable (install face-recognition and dlib){% endif %}</option></select></label>
+<div id="capture" hidden><label class="check"><input type="checkbox" name="consent"> The student consents to storing their face encoding for attendance.</label><div class="viewfinder"><video id="v" muted autoplay playsinline></video></div></div>
+<button>Enroll student</button><p role="status" id="msg"></p></form></section>
 <script>
-navigator.mediaDevices.getUserMedia({video:true}).then(s=>v.srcObject=s);
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-f.onsubmit=async e=>{e.preventDefault();const frames=[],c=document.createElement('canvas');
- for(let i=0;i<5;i++){c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);frames.push(c.toDataURL('image/jpeg',.8));await wait(700)}
- const r=await fetch('/enroll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roll_no:roll.value,name:document.getElementById('name').value,department:dept.value,email:email.value,consent:consent.checked,frames})});
- const d=await r.json();msg.textContent=d.msg;msg.className=d.ok?'present':'bad'};
+const form=document.getElementById('enrollment'), video=document.getElementById('v'), msg=document.getElementById('msg');
+const mode=form.elements.mode, consent=form.elements.consent, button=form.querySelector('button');
+let generation=0;
+async function camera() {
+  const current=++generation;
+  video.srcObject?.getTracks().forEach(track=>track.stop());
+  video.srcObject=null;
+  document.getElementById('capture').hidden=mode.value!=='face';
+  consent.required=mode.value==='face';
+  button.disabled=consent.required;
+  msg.textContent='';
+  if(!consent.required){consent.checked=false;return;}
+  if(!consent.checked)return;
+  try {
+    const stream=await navigator.mediaDevices.getUserMedia({video:true});
+    if(current!==generation){stream.getTracks().forEach(track=>track.stop());return;}
+    video.srcObject=stream; await video.play(); button.disabled=false;
+  } catch {msg.textContent='Camera unavailable. Allow access or select staff check-in.';}
+}
+mode.onchange=camera; consent.onchange=camera;
+form.onsubmit=async event=>{
+  event.preventDefault(); button.disabled=true;
+  const data=Object.fromEntries(new FormData(form));
+  data.consent=mode.value==='face' && consent.checked;
+  data.frames=[];
+  mode.disabled=consent.disabled=true;
+  try {
+    if(data.consent){
+      const canvas=document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+      for(let i=0;i<5;i++){
+        msg.textContent='Capturing photo '+(i+1)+' of 5…';
+        canvas.getContext('2d').drawImage(video,0,0); data.frames.push(canvas.toDataURL('image/jpeg',0.8));
+        if(i<4)await new Promise(resolve=>setTimeout(resolve,700));
+      }
+    }
+    const response=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const result=await response.json();
+    if(result.ok){form.reset();await camera();}
+    msg.textContent=result.msg;
+  } catch {msg.textContent='Enrollment failed. Check the connection and retry.';}
+  finally {mode.disabled=consent.disabled=false;button.disabled=mode.value==='face'&&!video.srcObject;}
+};
 </script>{% endblock %}
